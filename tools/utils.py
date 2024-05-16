@@ -307,7 +307,7 @@ def GuessCpus():
             subprocess.check_output(
                 '/usr/bin/hostinfo |'
                 ' grep "processors are logically available." |'
-                ' awk "{ print \$1 }"',
+                ' awk "{ print $1 }"',
                 shell=True))
     win_cpu_count = os.getenv("NUMBER_OF_PROCESSORS")
     if win_cpu_count:
