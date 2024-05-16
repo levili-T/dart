@@ -17,6 +17,9 @@
 #include "vm/symbols.h"
 #include "vm/zone_text_buffer.h"
 
+#include <fcntl.h>
+#include <dlfcn.h>
+
 #if !defined(DART_PRECOMPILED_RUNTIME)
 #include "vm/compiler/jit/compiler.h"
 #endif  // !defined(DART_PRECOMPILED_RUNTIME)
@@ -110,27 +113,54 @@ ObjectPtr DartEntry::InvokeFunction(const Function& function,
   DartEntryScope dart_entry_scope(thread);
 
   const uword stub = StubCode::InvokeDartCode().EntryPoint();
+  const intptr_t callFunc = static_cast<intptr_t>(function.entry_point());
+    printf("stub= %p callFunc = %p\n",(void*)stub, (void*)callFunc);
+    bool bUseSimulator = true;
+    Dl_info snapshot_info;
+    if (dladdr((const void*)callFunc, &snapshot_info) != 0) {
+      if(strstr(snapshot_info.dli_fname, "App."))
+      {
+        
+          bUseSimulator = true;
+      }
+    }
+    
+if (bUseSimulator)
+{
 #if defined(USING_SIMULATOR)
-  return bit_copy<ObjectPtr, int64_t>(Simulator::Current()->Call(
-      static_cast<intptr_t>(stub),
+    return bit_copy<ObjectPtr, int64_t>(Simulator::Current()->Call(
+                                                                   static_cast<intptr_t>(stub),
 #if defined(DART_PRECOMPILED_RUNTIME)
-      static_cast<intptr_t>(function.entry_point()),
+                                                                   static_cast<intptr_t>(function.entry_point()),
 #else
-      static_cast<intptr_t>(function.CurrentCode()),
+                                                                   static_cast<intptr_t>(function.CurrentCode()),
 #endif
-      static_cast<intptr_t>(arguments_descriptor.ptr()),
-      static_cast<intptr_t>(arguments.ptr()),
-      reinterpret_cast<intptr_t>(thread)));
-#else  // USING_SIMULATOR
-  return static_cast<ObjectPtr>((reinterpret_cast<invokestub>(stub))(
+                                                                   static_cast<intptr_t>(arguments_descriptor.ptr()),
+                                                                   static_cast<intptr_t>(arguments.ptr()),
+                                                                   reinterpret_cast<intptr_t>(thread)));
+#else
+    return static_cast<ObjectPtr>((reinterpret_cast<invokestub>(stub))(
 #if defined(DART_PRECOMPILED_RUNTIME)
-      function.entry_point(),
+                                                                       function.entry_point(),
 #else
-      static_cast<uword>(function.CurrentCode()),
+                                                                       static_cast<uword>(function.CurrentCode()),
 #endif
-      static_cast<uword>(arguments_descriptor.ptr()),
-      static_cast<uword>(arguments.ptr()), thread));
+                                                                       static_cast<uword>(arguments_descriptor.ptr()),
+                                                                       static_cast<uword>(arguments.ptr()), thread));
+#endif  // defined(USING_SIMULATOR)
+}
+else  // USING_SIMULATOR
+{
+    return static_cast<ObjectPtr>((reinterpret_cast<invokestub>(stub))(
+#if defined(DART_PRECOMPILED_RUNTIME)
+                                                                       function.entry_point(),
+#else
+                                                                       static_cast<uword>(function.CurrentCode()),
 #endif
+                                                                       static_cast<uword>(arguments_descriptor.ptr()),
+                                                                       static_cast<uword>(arguments.ptr()), thread));
+}
+
 }
 
 #if defined(TESTING)

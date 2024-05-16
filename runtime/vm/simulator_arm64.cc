@@ -47,6 +47,14 @@ DEFINE_FLAG(bool,
 // Library does not provide vsscanf.
 #define SScanF sscanf  // NOLINT
 
+uint64_t get_tpidrro_el0() {
+    uint64_t value = 0;
+#if defined(HOST_ARCH_ARM64)
+    asm volatile("mrs %0, TPIDRRO_EL0" : "=r" (value));
+#endif
+    return value;
+}
+
 // SimulatorSetjmpBuffer are linked together, and the last created one
 // is referenced by the Simulator. When an exception is thrown, the exception
 // runtime looks at where to jump and finds the corresponding
@@ -1530,7 +1538,14 @@ void Simulator::DecodePCRel(Instr* instr) {
     const uint64_t dest = get_pc() + off;
     set_register(instr, rd, dest, instr->RdMode());
   } else {
-    UnimplementedInstruction(instr);
+      
+      // Format(instr, "adrp 'rd, 'pcrel")
+      const Register rd = instr->RdField();
+      const uint64_t immhi = instr->SImm19Field();
+      const uint64_t immlo = instr->Bits(29, 2);
+      const uint64_t off = ((immhi << 2) | immlo) << 12;
+      const uint64_t dest = (get_pc() & ~0xFFF) + off;
+      set_register(instr, rd, dest, instr->RdMode());
   }
 }
 
@@ -1666,6 +1681,23 @@ typedef double (*SimulatorLeafFloatRuntimeCall)(double d0,
                                                 double d6,
                                                 double d7);
 
+typedef int64_t (*SimulatorAllCallRuntimeCall)(int64_t r0,
+                                              int64_t r1,
+                                              int64_t r2,
+                                              int64_t r3,
+                                              int64_t r4,
+                                              int64_t r5,
+                                              int64_t r6,
+                                              int64_t r7,
+                                              double d0,
+                                                double d1,
+                                                double d2,
+                                                double d3,
+                                                double d4,
+                                                double d5,
+                                                double d6,
+                                                double d7);
+
 // [target] has several different signatures that differ from
 // SimulatorFloatLeafRuntimeCall. We can call them all from here only because in
 // X64's calling conventions a function can be called with extra arguments
@@ -1681,6 +1713,46 @@ static double InvokeFloatLeafRuntime(SimulatorLeafFloatRuntimeCall target,
                                      double d6,
                                      double d7) {
   return target(d0, d1, d2, d3, d4, d5, d6, d7);
+}
+
+NO_SANITIZE_UNDEFINED("function")
+static int64_t InvokeAllCallRuntime(SimulatorAllCallRuntimeCall target,
+                                    int64_t r0,
+                                    int64_t r1,
+                                    int64_t r2,
+                                    int64_t r3,
+                                    int64_t r4,
+                                    int64_t r5,
+                                    int64_t r6,
+                                    int64_t r7,
+                                    int64_t sp,
+                                     double d0,
+                                     double d1,
+                                     double d2,
+                                     double d3,
+                                     double d4,
+                                     double d5,
+                                     double d6,
+                                     double d7) {
+    intptr_t val  = 0;
+    intptr_t curSp = -1;
+#if defined(HOST_ARCH_ARM64)
+    asm volatile("sub sp, sp, #0x100");
+    register uintptr_t temp __asm("x15");
+    asm volatile(
+      "mov %0, sp\n\t"
+      "str %0, [%1]"
+      : "=r"(temp)
+      : "r"(&curSp)
+      :
+    );
+#endif
+    memcpy(reinterpret_cast<void*>(curSp), reinterpret_cast<void*>(sp), 0x100);
+  val = target(r0, r1, r2, r3, r4, r5, r6, r7, d0, d1, d2, d3, d4, d5, d6, d7);
+#if defined(HOST_ARCH_ARM64)
+    asm volatile("add sp, sp, #0x100");
+#endif
+    return val;
 }
 
 // Calls to native Dart functions are based on this interface.
@@ -1739,7 +1811,40 @@ void Simulator::DoRedirectedCall(Instr* instr) {
       ClobberVolatileRegisters();
       set_vregisterd(V0, 0, bit_cast<int64_t, double>(res));
       set_vregisterd(V0, 1, 0);
-    } else {
+    } else if (redirection->call_kind() == kNativeCallALLWrapper) {
+        ASSERT((0 <= redirection->argument_count()) &&
+               (redirection->argument_count() <= 8));
+        SimulatorAllCallRuntimeCall target =
+            reinterpret_cast<SimulatorAllCallRuntimeCall>(external);
+        const double d0 = bit_cast<double, int64_t>(get_vregisterd(V0, 0));
+        const double d1 = bit_cast<double, int64_t>(get_vregisterd(V1, 0));
+        const double d2 = bit_cast<double, int64_t>(get_vregisterd(V2, 0));
+        const double d3 = bit_cast<double, int64_t>(get_vregisterd(V3, 0));
+        const double d4 = bit_cast<double, int64_t>(get_vregisterd(V4, 0));
+        const double d5 = bit_cast<double, int64_t>(get_vregisterd(V5, 0));
+        const double d6 = bit_cast<double, int64_t>(get_vregisterd(V6, 0));
+        const double d7 = bit_cast<double, int64_t>(get_vregisterd(V7, 0));
+        const int64_t r0 = get_register(R0);
+        const int64_t r1 = get_register(R1);
+        const int64_t r2 = get_register(R2);
+        const int64_t r3 = get_register(R3);
+        const int64_t r4 = get_register(R4);
+        const int64_t r5 = get_register(R5);
+        const int64_t r6 = get_register(R6);
+        const int64_t r7 = get_register(R7);
+        const int64_t sp = get_register(SP);
+        const double result = 0;
+        const int64_t res =
+        InvokeAllCallRuntime(target,r0, r1, r2, r3, r4, r5, r6, r7, sp, d0, d1, d2, d3, d4, d5, d6, d7);
+        
+#if defined(HOST_ARCH_ARM64)
+        asm volatile("str d0, [%0]" : : "r" (&result));
+#endif
+        ClobberVolatileRegisters();
+        set_register(instr, R0, res);
+        set_vregisterd(V0, 0, bit_cast<int64_t, double>(result));
+        set_vregisterd(V0, 1, 0);
+      }else {
       ASSERT(redirection->call_kind() == kNativeCallWrapper);
       SimulatorNativeCallWrapper wrapper =
           reinterpret_cast<SimulatorNativeCallWrapper>(external);
@@ -1814,6 +1919,32 @@ void Simulator::DecodeSystem(Instr* instr) {
     return;
   }
 
+    // 解析mrs
+  const int op = instr->Bit(31);
+  if(op == 0x1)
+  {
+      printf("mrs %d\n", op);
+      const int opc = instr->Bits(30, 2);
+      printf("mrs %d\n", opc);
+      if(opc == 0x3)
+      {
+          int opc1 = instr->Bits(0, 31);
+          printf("mrsxx %d\n", opc1);
+          uint32_t sysreg = ((opc1 >> 5) & 0xFFFFF) | ((opc1 >> 22) & 0x7) << 20;
+          opc1 = opc1 >> 5;
+          printf("mrsxx sysreg %x\n", sysreg);
+          opc1 &= 0xFFFFF;
+          printf("mrsxx %d\n", opc1);
+          if(sysreg == 0x49de83)
+          {
+              int64_t val = get_tpidrro_el0();
+              const Register rd = instr->RdField();
+              set_register(instr, rd, val, instr->RdMode());
+              return;
+          }
+      }
+  }
+    
   if ((instr->Bits(0, 8) == 0x1f) && (instr->Bits(12, 4) == 2) &&
       (instr->Bits(16, 3) == 3) && (instr->Bits(19, 2) == 0) &&
       (instr->Bit(21) == 0)) {
@@ -1823,6 +1954,7 @@ void Simulator::DecodeSystem(Instr* instr) {
       UnimplementedInstruction(instr);
     }
   } else {
+      
     UnimplementedInstruction(instr);
   }
 }
@@ -1894,7 +2026,7 @@ void Simulator::DecodeUnconditionalBranchReg(Instr* instr) {
   }
 }
 
-DART_FORCE_INLINE
+//DART_FORCE_INLINE
 void Simulator::DecodeCompareBranch(Instr* instr) {
   if (instr->IsCompareAndBranchOp()) {
     DecodeCompareAndBranch(instr);
@@ -2401,7 +2533,7 @@ void Simulator::DecodeAtomicMemory(Instr* instr) {
   }
 }
 
-DART_FORCE_INLINE
+//DART_FORCE_INLINE
 void Simulator::DecodeLoadStore(Instr* instr) {
   if (instr->IsAtomicMemoryOp()) {
     DecodeAtomicMemory(instr);
@@ -3705,7 +3837,7 @@ void Simulator::DecodeDPSimd2(Instr* instr) {
 }
 
 // Executes the current instruction.
-DART_FORCE_INLINE
+//DART_FORCE_INLINE
 void Simulator::InstructionDecodeImpl(Instr* instr) {
   pc_modified_ = false;
 

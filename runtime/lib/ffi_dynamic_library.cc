@@ -21,6 +21,7 @@
 #include "vm/symbols.h"
 #include "vm/uri.h"
 #include "vm/zone_text_buffer.h"
+#include "vm/simulator.h"
 
 // begin --
 #if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_MACOS) ||              \
@@ -30,7 +31,8 @@
 
 namespace dart {
 
-#if defined(USING_SIMULATOR) || (defined(DART_PRECOMPILER) && !defined(TESTING))
+#if (defined(DART_PRECOMPILER) && !defined(TESTING))
+//#if defined(USING_SIMULATOR) || (defined(DART_PRECOMPILER) && !defined(TESTING))
 
 DART_NORETURN static void SimulatorUnsupported() {
 #if defined(USING_SIMULATOR)
@@ -531,12 +533,30 @@ static intptr_t FfiResolve(Dart_Handle asset_handle,
     ThrowFfiResolveError(symbol, asset, error);
   }
   ASSERT(result != 0x0);
-  return result;
+  
+  printf("FfiResolve= %p\n",(void*)result);
+  uword entry =
+    reinterpret_cast<uword>(reinterpret_cast<void*>(result));;
+  #if defined(USING_SIMULATOR)
+    entry = Simulator::RedirectExternalReference(
+        entry, Simulator::kNativeCallALLWrapper,
+        8);
+  #endif
+    return reinterpret_cast<intptr_t>(reinterpret_cast<void*>(entry));
+    //return result;
 }
 
 // Bootstrap to get the FFI Native resolver through a `native` call.
 DEFINE_NATIVE_ENTRY(Ffi_GetFfiNativeResolver, 1, 0) {
-  return Pointer::New(reinterpret_cast<intptr_t>(FfiResolve));
+    uword entry =
+        reinterpret_cast<uword>(FfiResolve);
+  #if defined(USING_SIMULATOR)
+    entry = Simulator::RedirectExternalReference(
+        entry, Simulator::kLeafRuntimeCall,
+        3);
+  #endif
+    //return entry;
+  return Pointer::New(reinterpret_cast<uword>(entry));
 }
 
 #endif  // defined(USING_SIMULATOR) ||                                         \

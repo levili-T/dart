@@ -154,9 +154,11 @@ void NativeEntry::BootstrapNativeCallWrapper(Dart_NativeArguments args,
 uword NativeEntry::NoScopeNativeCallWrapperEntry() {
   uword entry = reinterpret_cast<uword>(NativeEntry::NoScopeNativeCallWrapper);
 #if defined(USING_SIMULATOR)
+    
   entry = Simulator::RedirectExternalReference(
       entry, Simulator::kNativeCallWrapper,
       NativeEntry::kNumCallWrapperArguments);
+     
 #endif
   return entry;
 }
