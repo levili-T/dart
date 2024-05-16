@@ -398,11 +398,11 @@ def ReadVersionFile(version_file=None):
         return None
 
     channel = match_against('^CHANNEL ([A-Za-z0-9]+)$', content)
-    major = match_against('^MAJOR (\d+)$', content)
-    minor = match_against('^MINOR (\d+)$', content)
-    patch = match_against('^PATCH (\d+)$', content)
-    prerelease = match_against('^PRERELEASE (\d+)$', content)
-    prerelease_patch = match_against('^PRERELEASE_PATCH (\d+)$', content)
+    major = match_against('^MAJOR (\\d+)$', content)
+    minor = match_against('^MINOR (\\d+)$', content)
+    patch = match_against('^PATCH (\\d+)$', content)
+    prerelease = match_against('^PRERELEASE (\\d+)$', content)
+    prerelease_patch = match_against('^PRERELEASE_PATCH (\\d+)$', content)
 
     if (channel and major and minor and prerelease and prerelease_patch):
         return Version(channel, major, minor, patch, prerelease,
