@@ -482,6 +482,8 @@ void SimulatorDebugger::Debug() {
         }
       }
     }
+    uintptr_t last_lr = sim_->get_register(LR);
+    OS::PrintErr("lr is out of bounds: %lx\n", last_lr);
     char* line = ReadLine("sim> ");
     if (line == nullptr) {
       FATAL("ReadLine failed");
