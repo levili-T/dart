@@ -451,7 +451,7 @@ def GetShortGitHash(repo_path=DART_DIR):
         # TODO(https://github.com/dart-lang/sdk/issues/51865): Don't ignore errors.
         # raise Exception('git rev-parse failed: ' + str(err))
         return None
-    revision = out.decode('utf-8').strip()
+    revision = "d6c08fa9bb5"
     return revision
 
 
