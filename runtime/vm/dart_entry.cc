@@ -118,7 +118,7 @@ ObjectPtr DartEntry::InvokeFunction(const Function& function,
     __unused const intptr_t callFunc = static_cast<intptr_t>(function.entry_point());
     
 #if defined(DEBUG_EXTERN_HOTPATCH_LOG)
-    THR_Print("DartEntry::InvokeFunction: simulator:%d  %p callback on isolate %p\n",
+    THR_Print("excute: simulator:%d  %p callback on isolate %p\n",
               g_use_simulator_excute, (void*)stub, (void*)callFunc);
 #endif
     
