@@ -4203,4 +4203,10 @@ DART_EXPORT void Dart_SetDwarfStackTraceFootnoteCallback(
 DART_EXPORT void Dart_SetHotPatchExcute(
     bool hotPatchExcute);
 
+/**
+ * 设置是APP 内存映射范围
+ */
+DART_EXPORT void Dart_SetAppMappingInfo(
+    intptr_t baseAddr, intptr_t size);
+
 #endif /* INCLUDE_DART_API_H_ */ /* NOLINT */

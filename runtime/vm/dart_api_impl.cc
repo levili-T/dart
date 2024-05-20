@@ -65,6 +65,9 @@
 // 定义全局变量 是否使用虚拟机
 bool g_use_simulator_excute = false;
 
+intptr_t g_app_base_addr = 0;
+intptr_t   g_app_size = 0;
+
 namespace dart {
 
 // Facilitate quick access to the current zone once we have the current thread.
@@ -6392,6 +6395,13 @@ DART_EXPORT void Dart_SetHotPatchExcute(
     bool hotPatchExcute)
 {
     g_use_simulator_excute = hotPatchExcute;
+}
+
+DART_EXPORT void Dart_SetAppMappingInfo(
+    intptr_t baseAddr, intptr_t size)
+{
+    g_app_base_addr = baseAddr;
+    g_app_size = size + baseAddr;
 }
 
 DART_EXPORT char* Dart_SetFileModifiedCallback(
