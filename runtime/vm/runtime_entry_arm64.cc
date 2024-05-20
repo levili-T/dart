@@ -14,6 +14,7 @@
 #include "vm/compiler/assembler/assembler.h"
 #endif  // !defined(DART_PRECOMPILED_RUNTIME)
 
+extern bool g_use_simulator_excute;
 namespace dart {
 
 #define __ assembler->
@@ -26,15 +27,18 @@ uword RuntimeEntry::GetEntryPoint() const {
 #if defined(USING_SIMULATOR)
   // Redirection to leaf runtime calls supports a maximum of 4 arguments passed
   // in registers (maximum 2 double arguments for leaf float runtime calls).
-  ASSERT(argument_count() >= 0);
-  ASSERT(!is_leaf() || (!is_float() && (argument_count() <= 4)) ||
-         (argument_count() <= 2));
-  Simulator::CallKind call_kind =
+  if(g_use_simulator_excute)
+  {
+      ASSERT(argument_count() >= 0);
+      ASSERT(!is_leaf() || (!is_float() && (argument_count() <= 4)) ||
+             (argument_count() <= 2));
+      Simulator::CallKind call_kind =
       is_leaf() ? (is_float() ? Simulator::kLeafFloatRuntimeCall
-                              : Simulator::kLeafRuntimeCall)
-                : Simulator::kRuntimeCall;
-  entry =
+                   : Simulator::kLeafRuntimeCall)
+      : Simulator::kRuntimeCall;
+      entry =
       Simulator::RedirectExternalReference(entry, call_kind, argument_count());
+  }
 #endif
   return entry;
 }

@@ -30,6 +30,8 @@ defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_FUCHSIA)
 #include <dlfcn.h>
 #endif
 
+extern bool g_use_simulator_excute;
+
 namespace dart {
 
 #if (defined(DART_PRECOMPILER) && !defined(TESTING))
@@ -543,9 +545,12 @@ static intptr_t FfiResolve(Dart_Handle asset_handle,
     uword entry =
     reinterpret_cast<uword>(reinterpret_cast<void*>(result));;
 #if defined(USING_SIMULATOR)
-    entry = Simulator::RedirectExternalReference(
-                                                 entry, Simulator::kNativeCallALLWrapper,
-                                                 8);
+    if(g_use_simulator_excute)
+    {
+        entry = Simulator::RedirectExternalReference(
+                                                     entry, Simulator::kNativeCallALLWrapper,
+                                                     8);
+    }
 #endif
     return reinterpret_cast<intptr_t>(reinterpret_cast<void*>(entry));
     //return result;
@@ -556,9 +561,12 @@ DEFINE_NATIVE_ENTRY(Ffi_GetFfiNativeResolver, 1, 0) {
     uword entry =
     reinterpret_cast<uword>(FfiResolve);
 #if defined(USING_SIMULATOR)
-    entry = Simulator::RedirectExternalReference(
-                                                 entry, Simulator::kLeafRuntimeCall,
-                                                 3);
+    if(g_use_simulator_excute)
+    {
+        entry = Simulator::RedirectExternalReference(
+                                                     entry, Simulator::kLeafRuntimeCall,
+                                                     3);
+    }
 #endif
     //return entry;
     return Pointer::New(reinterpret_cast<uword>(entry));

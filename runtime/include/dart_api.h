@@ -4197,4 +4197,10 @@ typedef char* (*Dart_DwarfStackTraceFootnoteCallback)(void* addresses[],
 DART_EXPORT void Dart_SetDwarfStackTraceFootnoteCallback(
     Dart_DwarfStackTraceFootnoteCallback callback);
 
+/**
+ * 设置是否执行热修复
+ */
+DART_EXPORT void Dart_SetHotPatchExcute(
+    bool hotPatchExcute);
+
 #endif /* INCLUDE_DART_API_H_ */ /* NOLINT */

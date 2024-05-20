@@ -62,6 +62,9 @@
 #include "vm/kernel_loader.h"
 #endif  // !defined(DART_PRECOMPILED_RUNTIME)
 
+// 定义全局变量 是否使用虚拟机
+bool g_use_simulator_excute = false;
+
 namespace dart {
 
 // Facilitate quick access to the current zone once we have the current thread.
@@ -6383,6 +6386,12 @@ DART_EXPORT char* Dart_ServiceSendDataEvent(const char* stream_id,
 DART_EXPORT void Dart_SetDwarfStackTraceFootnoteCallback(
     Dart_DwarfStackTraceFootnoteCallback callback) {
   Dart::set_dwarf_stacktrace_footnote_callback(callback);
+}
+
+DART_EXPORT void Dart_SetHotPatchExcute(
+    bool hotPatchExcute)
+{
+    g_use_simulator_excute = hotPatchExcute;
 }
 
 DART_EXPORT char* Dart_SetFileModifiedCallback(

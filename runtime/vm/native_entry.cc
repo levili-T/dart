@@ -18,6 +18,7 @@
 #include "vm/symbols.h"
 #include "vm/tags.h"
 
+extern bool g_use_simulator_excute;
 namespace dart {
 
 void DartNativeThrowTypeArgumentCountException(int num_type_args,
@@ -115,9 +116,12 @@ uword NativeEntry::BootstrapNativeCallWrapperEntry() {
   uword entry =
       reinterpret_cast<uword>(NativeEntry::BootstrapNativeCallWrapper);
 #if defined(USING_SIMULATOR)
-  entry = Simulator::RedirectExternalReference(
-      entry, Simulator::kNativeCallWrapper,
-      NativeEntry::kNumCallWrapperArguments);
+  if(g_use_simulator_excute)
+  {
+      entry = Simulator::RedirectExternalReference(
+                                                   entry, Simulator::kNativeCallWrapper,
+                                                   NativeEntry::kNumCallWrapperArguments);
+  }
 #endif
   return entry;
 }
@@ -154,10 +158,12 @@ void NativeEntry::BootstrapNativeCallWrapper(Dart_NativeArguments args,
 uword NativeEntry::NoScopeNativeCallWrapperEntry() {
   uword entry = reinterpret_cast<uword>(NativeEntry::NoScopeNativeCallWrapper);
 #if defined(USING_SIMULATOR)
-    
-  entry = Simulator::RedirectExternalReference(
-      entry, Simulator::kNativeCallWrapper,
-      NativeEntry::kNumCallWrapperArguments);
+  if(g_use_simulator_excute)
+  {
+      entry = Simulator::RedirectExternalReference(
+                                                   entry, Simulator::kNativeCallWrapper,
+                                                   NativeEntry::kNumCallWrapperArguments);
+  }
      
 #endif
   return entry;
@@ -189,9 +195,12 @@ uword NativeEntry::AutoScopeNativeCallWrapperEntry() {
   uword entry =
       reinterpret_cast<uword>(NativeEntry::AutoScopeNativeCallWrapper);
 #if defined(USING_SIMULATOR)
-  entry = Simulator::RedirectExternalReference(
-      entry, Simulator::kNativeCallWrapper,
-      NativeEntry::kNumCallWrapperArguments);
+  if(g_use_simulator_excute)
+  {
+      entry = Simulator::RedirectExternalReference(
+                                                   entry, Simulator::kNativeCallWrapper,
+                                                   NativeEntry::kNumCallWrapperArguments);
+  }
 #endif
   return entry;
 }
