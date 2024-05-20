@@ -1682,7 +1682,7 @@ typedef double (*SimulatorLeafFloatRuntimeCall)(double d0,
                                                 double d5,
                                                 double d6,
                                                 double d7);
-
+// Calls to all natvie functions are based on this interface.
 typedef int64_t (*SimulatorAllCallRuntimeCall)(int64_t r0,
                                               int64_t r1,
                                               int64_t r2,
@@ -2028,7 +2028,7 @@ void Simulator::DecodeUnconditionalBranchReg(Instr* instr) {
   }
 }
 
-//DART_FORCE_INLINE
+DART_FORCE_INLINE
 void Simulator::DecodeCompareBranch(Instr* instr) {
   if (instr->IsCompareAndBranchOp()) {
     DecodeCompareAndBranch(instr);
@@ -2535,7 +2535,7 @@ void Simulator::DecodeAtomicMemory(Instr* instr) {
   }
 }
 
-//DART_FORCE_INLINE
+DART_FORCE_INLINE
 void Simulator::DecodeLoadStore(Instr* instr) {
   if (instr->IsAtomicMemoryOp()) {
     DecodeAtomicMemory(instr);
@@ -3839,7 +3839,7 @@ void Simulator::DecodeDPSimd2(Instr* instr) {
 }
 
 // Executes the current instruction.
-//DART_FORCE_INLINE
+DART_FORCE_INLINE
 void Simulator::InstructionDecodeImpl(Instr* instr) {
   pc_modified_ = false;
 

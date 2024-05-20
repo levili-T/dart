@@ -121,6 +121,7 @@
 #if TARGET_OS_IPHONE
 #define DART_HOST_OS_IOS 1
 #define USING_SIMULATOR 1
+#define DEBUG_EXTERN_HOTPATCH_LOG 1
 #endif
 
 #elif defined(_WIN32)
