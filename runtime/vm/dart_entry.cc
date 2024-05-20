@@ -115,12 +115,12 @@ ObjectPtr DartEntry::InvokeFunction(const Function& function,
     DartEntryScope dart_entry_scope(thread);
     
     const uword stub = StubCode::InvokeDartCode().EntryPoint();
-    const intptr_t callFunc = static_cast<intptr_t>(function.entry_point());
+    __unused const intptr_t callFunc = static_cast<intptr_t>(function.entry_point());
     
-//#if defined(DEBUG_EXTERN_HOTPATCH_LOG)
+#if defined(DEBUG_EXTERN_HOTPATCH_LOG)
     THR_Print("DartEntry::InvokeFunction: simulator:%d  %p callback on isolate %p\n",
               g_use_simulator_excute, (void*)stub, (void*)callFunc);
-//#endif
+#endif
     
     if (g_use_simulator_excute)
     {

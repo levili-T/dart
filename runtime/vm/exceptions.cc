@@ -25,6 +25,7 @@
 #include "vm/stub_code.h"
 #include "vm/symbols.h"
 
+extern bool g_use_simulator_excute;
 namespace dart {
 
 DECLARE_FLAG(bool, trace_deoptimization);
@@ -637,8 +638,54 @@ void Exceptions::JumpToFrame(Thread* thread,
   // exception object in the kExceptionObjectReg register and the stacktrace
   // object (may be raw null) in the kStackTraceObjectReg register.
 
-  Simulator::Current()->JumpToFrame(program_counter, stack_pointer,
-                                    frame_pointer, thread);
+  if(g_use_simulator_excute)
+  {
+      Simulator::Current()->JumpToFrame(program_counter, stack_pointer,
+                                        frame_pointer, thread);
+  }else
+  {
+      // Prepare for unwinding frames by destroying all the stack resources
+      // in the previous frames.
+      StackResource::Unwind(thread);
+
+      // Unpoison the stack before we tear it down in the generated stub code.
+      uword current_sp = OSThread::GetCurrentStackPointer() - 1024;
+      ASAN_UNPOISON(reinterpret_cast<void*>(current_sp),
+                    stack_pointer - current_sp);
+
+      // We are jumping over C++ frames, so we have to set the safestack pointer
+      // back to what it was when we entered the runtime from Dart code.
+    #if defined(USING_SAFE_STACK)
+      const uword saved_ssp = thread->saved_safestack_limit();
+      OSThread::SetCurrentSafestackPointer(saved_ssp);
+    #endif
+
+    #if defined(USING_SHADOW_CALL_STACK)
+      // The shadow call stack register will be restored by the JumpToFrame stub.
+    #endif
+
+    #if defined(USING_THREAD_SANITIZER)
+      if (thread->exit_through_ffi() == Thread::kExitThroughRuntimeCall) {
+        auto tsan_utils = thread->tsan_utils();
+        tsan_utils->exception_pc = program_counter;
+        tsan_utils->exception_sp = stack_pointer;
+        tsan_utils->exception_fp = frame_pointer;
+        longjmp(*(tsan_utils->setjmp_buffer), 1);
+      }
+    #endif  // defined(USING_THREAD_SANITIZER)
+
+      // Call a stub to set up the exception object in kExceptionObjectReg,
+      // to set up the stacktrace object in kStackTraceObjectReg, and to
+      // continue execution at the given pc in the given frame.
+      typedef void (*ExcpHandler)(uword, uword, uword, Thread*);
+      ExcpHandler func =
+          reinterpret_cast<ExcpHandler>(StubCode::JumpToFrame().EntryPoint());
+
+      if (thread->is_unwind_in_progress()) {
+        thread->SetUnwindErrorInProgress(true);
+      }
+      func(program_counter, stack_pointer, frame_pointer, thread);
+  }
 #else
 
   // Prepare for unwinding frames by destroying all the stack resources
