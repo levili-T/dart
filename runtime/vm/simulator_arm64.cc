@@ -1756,6 +1756,45 @@ static int64_t InvokeAllCallRuntime(SimulatorAllCallRuntimeCall target,
   return val;
 }
 
+NO_SANITIZE_UNDEFINED("function")
+static int64_t InvokeAllCallRuntimeL(SimulatorAllCallRuntimeCall target,
+                                    int64_t r0,
+                                    int64_t r1,
+                                    int64_t r2,
+                                    int64_t r3,
+                                    int64_t r4,
+                                    int64_t r5,
+                                    int64_t r6,
+                                    int64_t r7,
+                                    int64_t sp,
+                                    double d0,
+                                    double d1,
+                                    double d2,
+                                    double d3,
+                                    double d4,
+                                    double d5,
+                                    double d6,
+                                    double d7) {
+  intptr_t val = 0;
+  intptr_t curSp = -1;
+#if defined(HOST_ARCH_ARM64)
+  asm volatile("sub sp, sp, #0x10");
+  register uintptr_t temp __asm("x15");
+  asm volatile(
+      "mov %0, sp\n\t"
+      "str %0, [%1]"
+      : "=r"(temp)
+      : "r"(&curSp)
+      :);
+#endif
+  memcpy(reinterpret_cast<void*>(curSp), reinterpret_cast<void*>(sp), 0x10);
+  val = target(r0, r1, r2, r3, r4, r5, r6, r7, d0, d1, d2, d3, d4, d5, d6, d7);
+#if defined(HOST_ARCH_ARM64)
+  asm volatile("add sp, sp, #0x10");
+#endif
+  return val;
+}
+
 // Calls to native Dart functions are based on this interface.
 typedef void (*SimulatorNativeCallWrapper)(Dart_NativeArguments arguments,
                                            Dart_NativeFunction target);
@@ -2025,7 +2064,7 @@ void Simulator::DecodeUnconditionalBranchReg(Instr* instr) {
             const int64_t sp = get_register(SP);
             const double result = 0;
             const int64_t res =
-                InvokeAllCallRuntime(target, r0, r1, r2, r3, r4, r5, r6, r7, sp,
+                InvokeAllCallRuntimeL(target, r0, r1, r2, r3, r4, r5, r6, r7, sp,
                                      d0, d1, d2, d3, d4, d5, d6, d7);
 
 #if defined(HOST_ARCH_ARM64)
