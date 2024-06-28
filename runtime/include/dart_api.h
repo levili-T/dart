@@ -4204,6 +4204,11 @@ DART_EXPORT void Dart_SetHotPatchExcute(
     bool hotPatchExcute);
 
 /**
+ * 查询执行热修复
+ */
+DART_EXPORT bool Dart_GetHotPatchExcute();
+
+/**
  * 设置是APP 内存映射范围
  */
 DART_EXPORT void Dart_SetAppMappingInfo(

@@ -6397,6 +6397,11 @@ DART_EXPORT void Dart_SetHotPatchExcute(
     g_use_simulator_excute = hotPatchExcute;
 }
 
+DART_EXPORT bool Dart_GetHotPatchExcute()
+{
+    return g_use_simulator_excute;
+}
+
 DART_EXPORT void Dart_SetAppMappingInfo(
     intptr_t baseAddr, intptr_t size)
 {
